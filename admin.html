@@ -50,11 +50,11 @@
 <!-- LOGIN -->
 <div id="login" class="card">
   <h1 style="margin-bottom:14px">Owner Login</h1>
-  <div class="field"><label>Email</label><input type="email" id="em" placeholder="owner@email.com" autocomplete="username"></div>
-  <div class="field"><label>Password</label><input type="password" id="pw" placeholder="Enter password" autocomplete="current-password"></div>
-  <button class="primary" style="width:100%" id="loginBtn">Login</button>
+  <button class="primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px" id="loginBtn">
+    <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6-6C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+    Sign in with Google</button>
   <div class="err" id="err"></div>
-  <div class="hint">Firebase me jo owner email/password banaya hai usse login karo.</div>
+  <div class="hint">Sirf owner ka Google account hi menu badal sakta hai.</div>
 </div>
 
 <!-- APP -->
@@ -113,7 +113,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDvW2P4uWP-FvzHqroqS1_MLsBPORybcBE",
   authDomain: "menu-8e1b4.firebaseapp.com",
@@ -147,10 +147,14 @@ onAuthStateChanged(auth,async user=>{
 });
 $("#loginBtn").onclick=async()=>{
   $("#err").textContent="";
-  try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}
-  catch(e){$("#err").textContent="Email ya password galat hai."}
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}
+  catch(e){
+    const c=e.code||"";
+    $("#err").textContent=c==="auth/unauthorized-domain"?"Ye domain Firebase me authorized nahi hai (Authentication → Settings → Authorized domains).":
+      c==="auth/popup-closed-by-user"||c==="auth/cancelled-popup-request"?"":
+      "Login nahi hua ("+c+")";
+  }
 };
-$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#loginBtn").click()});
 $("#logoutBtn").onclick=()=>signOut(auth);
 
 // ---- render
