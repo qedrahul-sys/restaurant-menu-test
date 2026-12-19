@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Panel</title>
+<style>
+  :root{--bg:#f4f1ec;--card:#fff;--ink:#2b2118;--muted:#8a7a6a;--accent:#c0392b;--line:#e4dacd;--ok:#2e9e4f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:960px;margin:auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:64px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+  @media(max-width:640px){.g2,.g3{grid-template-columns:1fr}}
+  .field{margin-bottom:12px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:8px;padding:10px 16px;font-weight:600}
+  .primary{background:var(--accent);color:#fff}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .danger{background:#fff;border:1px solid #e3b3ae;color:var(--accent)}
+  .small{padding:6px 10px;font-size:13px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;text-align:left;color:var(--muted);text-transform:uppercase;padding:8px;border-bottom:2px solid var(--line)}
+  td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+  .cattitle td{background:#faf6f0;font-weight:700;font-size:13px}
+  .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+  .veg{background:#e3f5e8;color:var(--ok)}.non{background:#fbe5e3;color:var(--accent)}
+  .switch{position:relative;display:inline-block;width:42px;height:24px}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#ccc;border-radius:24px;cursor:pointer;transition:.2s}
+  .slider::before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked+.slider{background:var(--ok)}
+  .switch input:checked+.slider::before{transform:translateX(18px)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+  .toast.show{opacity:1}
+  #login{max-width:340px;margin:12vh auto}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .err{color:var(--accent);font-size:13px;margin-top:8px;min-height:16px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="card">
+  <h1 style="margin-bottom:14px">Owner Login</h1>
+  <div class="field"><label>Email</label><input type="email" id="em" placeholder="owner@email.com" autocomplete="username"></div>
+  <div class="field"><label>Password</label><input type="password" id="pw" placeholder="Enter password" autocomplete="current-password"></div>
+  <button class="primary" style="width:100%" id="loginBtn">Login</button>
+  <div class="err" id="err"></div>
+  <div class="hint">Firebase me jo owner email/password banaya hai usse login karo.</div>
+</div>
+
+<!-- APP -->
+<div id="app" class="wrap hide">
+  <header>
+    <h1>🍽️ Menu Manager</h1>
+    <div class="actions">
+      <a href="menu.html" target="_blank"><button class="ghost small">View Menu ↗</button></a>
+      <button class="ghost small" id="exportBtn">Export</button>
+      <button class="ghost small" id="importBtn">Import</button>
+      <button class="ghost small" id="logoutBtn">Logout</button>
+      <input type="file" id="importFile" accept="application/json" class="hide">
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="g2">
+      <div class="field"><label>Restaurant name</label><input id="rname"></div>
+      <div class="field"><label>Tagline</label><input id="rtag"></div>
+    </div>
+    <button class="ghost" id="saveInfo">Save details</button>
+  </div>
+
+  <div class="card">
+    <h2 id="formTitle" style="font-size:17px;margin-bottom:12px">Add new item</h2>
+    <div class="g3">
+      <div class="field"><label>Item name *</label><input id="fname"></div>
+      <div class="field"><label>Price (₹) *</label><input id="fprice" type="number" min="0" step="1"></div>
+      <div class="field"><label>Type</label>
+        <select id="ftype"><option value="veg">Veg</option><option value="non">Non-Veg</option></select></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label>Category *</label>
+        <input id="fcat" list="catlist" placeholder="e.g. Starters, Main Course"><datalist id="catlist"></datalist></div>
+      <div class="field"><label>Image URL (optional)</label><input id="fimg" placeholder="https://…"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea id="fdesc"></textarea></div>
+    <div class="field"><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--ink)">
+      <input type="checkbox" id="favail" checked style="width:auto"> Available</label></div>
+    <div class="actions">
+      <button class="primary" id="saveItem">Add item</button>
+      <button class="ghost hide" id="cancelEdit">Cancel edit</button>
+    </div>
+  </div>
+
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Item</th><th>Type</th><th>Price</th><th>Available</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDvW2P4uWP-FvzHqroqS1_MLsBPORybcBE",
+  authDomain: "menu-8e1b4.firebaseapp.com",
+  projectId: "menu-8e1b4",
+  storageBucket: "menu-8e1b4.firebasestorage.app",
+  messagingSenderId: "805870659522",
+  appId: "1:805870659522:web:464d793bdaebd100abd85b"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp), db = getFirestore(fbApp), ref = doc(db, "menu", "main");
+const DEFAULT={name:"My Restaurant",tagline:"Fresh • Tasty • Made with love",items:[
+ {id:1,name:"Paneer Butter Masala",category:"Main Course",price:240,type:"veg",desc:"Creamy tomato gravy with soft paneer cubes.",img:"",available:true},
+ {id:2,name:"Butter Chicken",category:"Main Course",price:280,type:"non",desc:"Classic tandoori chicken in rich buttery gravy.",img:"",available:true},
+ {id:3,name:"Veg Spring Roll",category:"Starters",price:140,type:"veg",desc:"Crispy rolls stuffed with veggies.",img:"",available:true},
+ {id:4,name:"Gulab Jamun",category:"Desserts",price:80,type:"veg",desc:"Two warm gulab jamun in sugar syrup.",img:"",available:false}]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function save(){
+  return setDoc(ref,JSON.parse(JSON.stringify(data)))
+    .catch(e=>toast("Save nahi hua ("+(e.code||"error")+")"));
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800)}
+let data=structuredClone(DEFAULT), editId=null;
+
+// ---- login
+onAuthStateChanged(auth,async user=>{
+  if(!user){$("#app").classList.add("hide");$("#login").classList.remove("hide");return}
+  try{const s=await getDoc(ref);if(s.exists()&&Array.isArray(s.data().items))data=s.data()}
+  catch(e){toast("Menu load nahi hua ("+(e.code||"error")+")")}
+  $("#login").classList.add("hide");$("#app").classList.remove("hide");init();
+});
+$("#loginBtn").onclick=async()=>{
+  $("#err").textContent="";
+  try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}
+  catch(e){$("#err").textContent="Email ya password galat hai."}
+};
+$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#loginBtn").click()});
+$("#logoutBtn").onclick=()=>signOut(auth);
+
+// ---- render
+function init(){
+  $("#rname").value=data.name;$("#rtag").value=data.tagline||"";
+  render();
+}
+function render(){
+  const cats=[...new Set(data.items.map(i=>i.category))];
+  $("#catlist").innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join("");
+  const groups={};data.items.forEach(i=>(groups[i.category||"Other"]||=[]).push(i));
+  $("#rows").innerHTML=Object.keys(groups).length?Object.entries(groups).map(([c,items])=>
+   `<tr class="cattitle"><td colspan="5">${esc(c)}</td></tr>`+items.map(i=>`
+   <tr>
+    <td><b>${esc(i.name)}</b><div style="color:var(--muted);font-size:12px">${esc(i.desc).slice(0,60)}</div></td>
+    <td><span class="tag ${i.type}">${i.type==="veg"?"VEG":"NON-VEG"}</span></td>
+    <td>₹${esc(i.price)}</td>
+    <td><label class="switch"><input type="checkbox" data-av="${i.id}" ${i.available?"checked":""}><span class="slider"></span></label></td>
+    <td><div class="actions"><button class="ghost small" data-ed="${i.id}">Edit</button><button class="danger small" data-del="${i.id}">Delete</button></div></td>
+   </tr>`).join("")).join(""):`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">No items yet. Add your first dish above.</td></tr>`;
+}
+$("#rows").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
+  if(ed)startEdit(+ed.dataset.ed);
+  if(del){const it=data.items.find(i=>i.id==del.dataset.del);
+    if(it&&confirm(`Delete "${it.name}"?`)){data.items=data.items.filter(i=>i.id!==it.id);save();render();toast("Item deleted");if(editId===it.id)resetForm()}}
+});
+$("#rows").addEventListener("change",e=>{
+  const t=e.target.closest("[data-av]");if(!t)return;
+  const it=data.items.find(i=>i.id==t.dataset.av);it.available=t.checked;save();toast(it.available?"Marked available":"Marked unavailable")});
+
+// ---- form
+function resetForm(){
+  editId=null;["fname","fprice","fcat","fimg","fdesc"].forEach(id=>$("#"+id).value="");
+  $("#ftype").value="veg";$("#favail").checked=true;
+  $("#formTitle").textContent="Add new item";$("#saveItem").textContent="Add item";$("#cancelEdit").classList.add("hide")}
+function startEdit(id){
+  const i=data.items.find(x=>x.id===id);if(!i)return;editId=id;
+  $("#fname").value=i.name;$("#fprice").value=i.price;$("#ftype").value=i.type;$("#fcat").value=i.category;
+  $("#fimg").value=i.img||"";$("#fdesc").value=i.desc||"";$("#favail").checked=i.available;
+  $("#formTitle").textContent="Edit item";$("#saveItem").textContent="Update item";$("#cancelEdit").classList.remove("hide");
+  window.scrollTo({top:$("#formTitle").offsetTop-20,behavior:"smooth"})}
+$("#cancelEdit").onclick=resetForm;
+$("#saveItem").onclick=()=>{
+  const name=$("#fname").value.trim(),price=parseFloat($("#fprice").value),category=$("#fcat").value.trim();
+  if(!name||isNaN(price)||price<0||!category){toast("Name, price aur category zaroori hai");return}
+  const obj={name,price,category,type:$("#ftype").value,img:$("#fimg").value.trim(),desc:$("#fdesc").value.trim(),available:$("#favail").checked};
+  if(editId){Object.assign(data.items.find(i=>i.id===editId),obj);toast("Item updated")}
+  else{data.items.push({id:Date.now(),...obj});toast("Item added")}
+  save();render();resetForm()};
+$("#saveInfo").onclick=()=>{
+  data.name=$("#rname").value.trim()||"My Restaurant";data.tagline=$("#rtag").value.trim();
+  save().then(()=>toast("Saved"))};
+
+// ---- backup
+$("#exportBtn").onclick=()=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  a.download="menu-backup.json";a.click()};
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;data=d;save();init();toast("Menu imported")}catch(_){toast("Invalid file")}};
+  r.readAsText(f);e.target.value=""};
+</script>
+</body>
+</html>
